@@ -1,81 +1,94 @@
 # openreview-scout
 
-Find accepted papers on OpenReview that match a topic, save their metadata to a spreadsheet, and summarise the subtopics they cover.
+Find the accepted NeurIPS, ICML and ICLR papers on a topic, group them into subtopics, and export them to Excel. It is a small app that runs on your own computer.
 
-## What it does
+## How it works
 
-1. You name a topic, pick venues (NeurIPS, ICML, ICLR) and years (2024, 2025, 2026), and type keywords.
-2. Optionally, Claude suggests variants of your keywords and you delete the ones you do not want.
-3. It takes the accepted papers from OpenReview and keeps those whose title or abstract match.
-4. You can check a sample and exclude off-topic papers.
-5. Claude proposes subtopics. You edit or refine them, then freeze the list.
-6. Claude assigns each paper to a subtopic.
-7. You get counts and charts, and an Excel workbook with a "Papers" sheet and an "Aggregates" sheet.
+1. Name a topic, choose venues and years (2024 to 2026), and type some keywords.
+2. It downloads the accepted papers from [OpenReview](https://openreview.net) and keeps those whose title or abstract contain a keyword.
+3. You can check a sample and remove papers that are off topic.
+4. Claude proposes subtopics. You edit them, then freeze the list.
+5. Claude assigns each paper to a subtopic.
+6. You get counts, charts and an Excel workbook.
 
-If a venue-year combination has no OpenReview data, the tool prints `combination not found` and skips it.
+Optionally, Claude can also suggest other wordings of your keywords before you search.
+
+## What you need
+
+- Python 3.11 or newer (tested with 3.13). Check with `python3 --version`: the one that comes with macOS is older.
+- A free [OpenReview account](https://openreview.net/signup). OpenReview rejects anonymous requests from scripts.
+- For the Claude steps, an [Anthropic API key](https://console.anthropic.com) with some credit. A Claude subscription does not include API credit. Searching and exporting work without a key.
 
 ## Setup
 
-Tested with Python 3.13.
+On macOS or Linux (if `python3` is older than 3.11, use for example `python3.13` in the `venv` line):
 
 ```
-python3.13 -m venv .venv
+git clone https://github.com/albicaron/openreview-scout.git
+cd openreview-scout
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
 ```
 
-OpenReview rejects anonymous API requests, so you need an OpenReview account. Put your login in a `.env` file in the repo root (git ignores it):
+Then put your own login and key in `.env`. Git ignores that file.
+
+## Run the app
+
+From the repository folder:
 
 ```
-OPENREVIEW_USERNAME='you@example.com'
-OPENREVIEW_PASSWORD='your-password'
-ANTHROPIC_API_KEY='your-key'
-```
-
-The key is needed for keyword suggestions, subtopics and classification, which all use Claude Haiku 5.5. Create it at console.anthropic.com; the account needs API credit, which a Claude subscription does not include.
-
-## Run
-
-The app, at http://localhost:8501:
-
-```
+source .venv/bin/activate
 set -a; source .env; set +a
-streamlit run app.py
+streamlit run src/openreview_scout/ui/app.py
 ```
 
-The app only accepts connections from your own computer. In it:
+Open http://localhost:8501. The app only accepts connections from your own computer.
 
-1. Enter a topic name, choose venues and years, type one keyword per line and press Run. "Suggest variants" is optional.
-2. Under "Sample check", tick off-topic papers and press "Exclude ticked". Excluded papers are listed there and can be restored.
-3. Press "Propose subtopics". Edit the list (one `name: description` per line) or ask Claude to change it, then press "Freeze list".
-4. Press "Classify". Each tag is saved as it arrives, so if a run stops, press it again for the rest.
-5. Read the counts and charts, and download the workbook.
+1. Enter a topic name and keywords (one per line), and press **Run**. The first run downloads the papers, which takes about a minute.
+2. Optionally, open **Sample check**, tick off-topic papers and press **Exclude ticked**.
+3. Press **Propose subtopics**. Edit the list (one `name: description` per line) or ask Claude to refine it, then press **Freeze list**.
+4. Press **Classify**. If it stops part way, press it again to do the rest.
+5. Download the workbook.
 
-The frozen list, tags and exclusions are saved under the topic name. "Unfreeze" reopens the list and deletes the topic's tags. After a restart, type the same topic name and keywords and press Run to get them back.
+The subtopic list, tags and exclusions are saved under the topic name. To get them back later, enter the same topic name and keywords and press Run.
 
-The same search from the command line, which uses your keywords exactly as typed:
+## Command line
+
+The same search without the app. It never calls Claude.
 
 ```
-set -a; source .env; set +a
-python scout.py --venues NeurIPS ICML ICLR --years 2024 2025 2026 \
+openreview-scout --venues NeurIPS ICML ICLR --years 2024 2025 2026 \
     --keywords "tabular foundation model" TabPFN
 ```
 
-This writes `outputs/results.xlsx` (change it with `--out`). Add `--topic "tabular foundation models"` to include that topic's saved subtopics, tags and exclusions. The command line never calls Claude. The workbook has two sheets:
+This writes `outputs/results.xlsx`. Add `--topic "your topic"` to include the subtopics saved in the app, and see `openreview-scout --help` for the other options.
 
-- "Papers": one row per matched paper, with its subtopic and the model that chose it.
-- "Aggregates": accepted, matched and decision counts per venue-year, papers with no abstract, subtopic counts and descriptions, the keywords and the run date.
+## Good to know
 
-A keyword matches whole words in the title or abstract, ignoring case. A plural `s` is allowed and hyphens count as spaces. `--exclude "some phrase"` drops papers that contain it.
+- A keyword matches whole words, ignoring case. A plural `s` is allowed and hyphens count as spaces.
+- Only the main conference track is searched, not workshops or the NeurIPS Datasets and Benchmarks track.
+- Matching is by keyword, so check the sample: a paper that only mentions your topic in passing also matches.
+- Claude Haiku 5.5 does all the Claude steps. You pay Anthropic for what you use.
+- If your OpenReview account uses two-factor authentication, the code is asked for in the terminal.
 
-Downloaded papers and topic choices are stored in `data/scout.db`. Cached venue-years need no login; `--refresh` downloads them again.
+## Your data
 
-Tests: `python -m unittest`.
+Downloaded papers and your choices stay on your computer, in `data/`. Your OpenReview login is sent only to OpenReview. The Claude steps send your topic name, keywords, and the titles and abstracts of matched papers to Anthropic.
 
-## Notes
+## Code layout
 
-- Accepted status is whatever OpenReview records. The tool does not re-check it.
-- Downloaded papers are cached locally, so re-runs are fast.
-- Only OpenReview is supported for now. The design leaves room for other sources.
+```
+src/openreview_scout/
+    papers/    download from OpenReview and match keywords
+    claude/    keyword suggestions, subtopics, classification
+    storage/   SQLite cache
+    export/    Excel workbook
+    ui/        Streamlit app and its styling
+    cli.py     command line
+    config.py  venues, years, model and other settings
+tests/         run with: python -m unittest
+```
 
-See `AGENTS.md` for the full build specification.
+`AGENTS.md` is the build specification the project was written from.

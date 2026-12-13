@@ -1,4 +1,4 @@
-"""Tests for the cache and the run function, with a stand-in source."""
+"""Tests for the paper cache and the run function, with a stand-in source."""
 
 import contextlib
 import io
@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cache import Cache
-from scout import run
+from openreview_scout.papers.collect import run
+from openreview_scout.storage.cache import Cache
 from tests.helpers import make_paper
 
 

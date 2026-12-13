@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
-from llm import ask, make_client
+from openreview_scout.claude.llm import ask, make_client
 
 # Always offered when classifying, so a paper that fits nowhere is not forced.
 OTHER = "Other"

@@ -1,4 +1,4 @@
-"""Streamlit interface. Start it with `streamlit run app.py`."""
+"""Streamlit interface. See README.md for how to start it."""
 
 import tempfile
 from contextlib import closing
@@ -10,15 +10,25 @@ import altair as alt
 import anthropic
 import streamlit as st
 
-import config
-from cache import Cache, clean_topic
-from classify import classify
-from expand import expand_keywords
-from export import counts_table, papers_table, subtopic_counts, write_workbook
-from match import VenueYearResult, drop_excluded, sample_papers
-from scout import run
-from source import OpenReviewSource
-from subtopics import format_subtopics, parse_subtopics, propose, refine
+from openreview_scout import config
+from openreview_scout.claude.classify import classify
+from openreview_scout.claude.expand import expand_keywords
+from openreview_scout.claude.subtopics import (
+    format_subtopics,
+    parse_subtopics,
+    propose,
+    refine,
+)
+from openreview_scout.export.workbook import (
+    counts_table,
+    papers_table,
+    subtopic_counts,
+    write_workbook,
+)
+from openreview_scout.papers.collect import run
+from openreview_scout.papers.match import VenueYearResult, drop_excluded, sample_papers
+from openreview_scout.papers.source import OpenReviewSource
+from openreview_scout.storage.cache import Cache, clean_topic
 
 # What a Claude request can raise, shown to the user as a message.
 CLAUDE_ERRORS = (RuntimeError, ValueError, anthropic.APIError)
@@ -475,6 +485,7 @@ def show(found):
 def main():
     """Draw the page and run a search when Run is pressed."""
     st.set_page_config(page_title="openreview-scout", layout="wide")
+    st.html(Path(__file__).with_name("style.css"))
     st.title("openreview-scout")
 
     with st.form("search", enter_to_submit=False):

@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cache import Cache, clean_topic
-from classify import Tag
-from subtopics import Subtopic
+from openreview_scout.claude.classify import Tag
+from openreview_scout.claude.subtopics import Subtopic
+from openreview_scout.storage.cache import Cache, clean_topic
 from tests.helpers import make_paper
 
 

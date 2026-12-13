@@ -21,6 +21,7 @@ SAMPLE_SEED = 0
 VENUE_COLORS = {"NeurIPS": "#257de0", "ICML": "#f47230", "ICLR": "#00b894"}
 YEAR_COLORS = {2024: "#84b9f3", 2025: "#257de0", 2026: "#1757ac"}
 
-ROOT = Path(__file__).resolve().parent
+# The repository root: this file is src/openreview_scout/config.py.
+ROOT = Path(__file__).resolve().parents[2]
 CACHE_PATH = ROOT / "data" / "scout.db"
 OUTPUT_PATH = ROOT / "outputs" / "results.xlsx"

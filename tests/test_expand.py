@@ -3,7 +3,7 @@
 import unittest
 from unittest import mock
 
-from expand import Variants, add_variants, expand_keywords
+from openreview_scout.claude.expand import Variants, add_variants, expand_keywords
 
 
 class AddVariantsTest(unittest.TestCase):
@@ -34,8 +34,10 @@ class ExpandKeywordsTest(unittest.TestCase):
     def test_returns_seeds_then_variants(self):
         reply = Variants(variants=["tab foundation model"])
         with (
-            mock.patch("expand.make_client"),
-            mock.patch("expand.ask", return_value=(reply, "model")) as ask,
+            mock.patch("openreview_scout.claude.expand.make_client"),
+            mock.patch(
+                "openreview_scout.claude.expand.ask", return_value=(reply, "model")
+            ) as ask,
         ):
             phrases = expand_keywords(["tabular foundation model"])
         self.assertEqual(phrases, ["tabular foundation model", "tab foundation model"])

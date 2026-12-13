@@ -4,7 +4,7 @@ import hashlib
 import re
 from dataclasses import dataclass, replace
 
-from source import Paper
+from openreview_scout.papers.source import Paper
 
 
 @dataclass

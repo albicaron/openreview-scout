@@ -1,6 +1,6 @@
 """Test data shared by the test modules."""
 
-from source import Paper
+from openreview_scout.papers.source import Paper
 
 
 def make_paper(**fields):

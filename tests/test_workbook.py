@@ -7,10 +7,10 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from classify import Tag
-from export import PAPER_COLUMNS, write_workbook
-from match import VenueYearResult
-from subtopics import Subtopic
+from openreview_scout.claude.classify import Tag
+from openreview_scout.claude.subtopics import Subtopic
+from openreview_scout.export.workbook import PAPER_COLUMNS, write_workbook
+from openreview_scout.papers.match import VenueYearResult
 from tests.helpers import make_paper
 
 

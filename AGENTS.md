@@ -21,7 +21,7 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 
 ## Models
 
-- **Haiku 5.5** (`claude-haiku-5-5`) at medium effort for every Claude task: keyword expansion, subtopic proposal and classification. Set in `config.py`. Check its output against the sample check.
+- **Haiku 5.5** (`claude-haiku-5-5`) at medium effort for every Claude task: keyword expansion, subtopic proposal and classification. Set in `src/openreview_scout/config.py`. Check its output against the sample check.
 - The build session in Claude Code: Sonnet 5.5 is the default. Use Opus 5.5 if debugging gets hard.
 
 ## Decisions
@@ -33,9 +33,10 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 - **Source:** OpenReview only, via `openreview-py`. Keep a source-adapter interface so other sources can be added.
 - **Login:** OpenReview answers anonymous API requests with a bot challenge (HTTP 403, seen 2026-12-12), so the tool logs in with `OPENREVIEW_USERNAME` and `OPENREVIEW_PASSWORD`. Do not work around the challenge.
 - **Storage:** SQLite cache. Re-runs use the cache unless forced. Tags and the frozen subtopic list persist.
-- **UI:** single Streamlit file, `app.py`.
+- **UI:** single Streamlit file, `src/openreview_scout/ui/app.py`, with its styling in `style.css`.
 - **Stack:** Python, `openreview-py`, `anthropic`, `streamlit`, `pandas`, `openpyxl`, plus `pydantic` and `altair`, which those already install.
-- **Repo:** private GitHub repo `openreview-scout`.
+- **Repo:** public GitHub repo `openreview-scout`. No credentials, downloaded papers or workbooks are committed.
+- **Layout:** package in `src/openreview_scout/`, one sub-package per job (see `README.md`).
 - **Not in v1:** per-paper human confirmation; author affiliations (not reliably on accepted-paper records); other sources such as arXiv.
 - **Time budget:** 2 to 4 hours.
 

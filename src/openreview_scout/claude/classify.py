@@ -6,9 +6,9 @@ from typing import Literal
 
 from pydantic import create_model
 
-import config
-from llm import ask, make_client
-from subtopics import OTHER, format_subtopics, paper_text
+from openreview_scout import config
+from openreview_scout.claude.llm import ask, make_client
+from openreview_scout.claude.subtopics import OTHER, format_subtopics, paper_text
 
 # Change this when the instructions change, so tags record which one made them.
 PROMPT_VERSION = "1"

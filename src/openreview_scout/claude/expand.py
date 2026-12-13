@@ -2,8 +2,8 @@
 
 from pydantic import BaseModel
 
-from llm import ask, make_client
-from match import compile_phrase
+from openreview_scout.claude.llm import ask, make_client
+from openreview_scout.papers.match import compile_phrase
 
 INSTRUCTIONS = (
     "The user searches titles and abstracts of machine learning conference papers "

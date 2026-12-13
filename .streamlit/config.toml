@@ -5,3 +5,30 @@ showEmailPrompt = false
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+# Look of the app: serif headings, sans-serif text, ink blue on warm white.
+# Layout details are in src/openreview_scout/ui/style.css.
+[theme]
+font = "sans-serif"
+headingFont = "serif"
+baseRadius = "small"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#1d4e89"
+backgroundColor = "#fdfcfa"
+secondaryBackgroundColor = "#f3f1ec"
+textColor = "#1f2630"
+borderColor = "#e0dcd2"
+dataframeHeaderBackgroundColor = "#f3f1ec"
+
+[theme.dark]
+primaryColor = "#3f7fc4"
+backgroundColor = "#14161a"
+secondaryBackgroundColor = "#1e2127"
+textColor = "#e7e4dd"
+borderColor = "#31353e"
+dataframeHeaderBackgroundColor = "#1e2127"

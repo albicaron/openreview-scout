@@ -2,7 +2,7 @@
 
 import unittest
 
-from match import compile_phrase, match_papers, sample_papers
+from openreview_scout.papers.match import compile_phrase, match_papers, sample_papers
 from tests.helpers import make_paper
 
 

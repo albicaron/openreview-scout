@@ -1,0 +1,44 @@
+/* Visual styling only. Colours and fonts are set in .streamlit/config.toml.
+   Greys are translucent so that they work in light and dark mode. */
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 74rem;
+    padding-top: 3rem;
+}
+
+/* The title has a rule under it, like a journal masthead. */
+[data-testid="stMainBlockContainer"] h1 {
+    border-bottom: 2px solid currentColor;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.01em;
+}
+
+/* A hairline separates the stages of the workflow. */
+[data-testid="stMainBlockContainer"] h3 {
+    border-top: 1px solid rgba(128, 128, 128, 0.28);
+    padding-top: 1.6rem;
+    margin-top: 1rem;
+}
+
+/* Panels for the search form, the sample check and other folded sections. */
+[data-testid="stForm"],
+[data-testid="stExpander"] details {
+    background: rgba(128, 128, 128, 0.035);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* Small capitals set the search form's field names apart from their values. */
+[data-testid="stForm"] [data-testid="stTextInput"] label p,
+[data-testid="stForm"] [data-testid="stTextArea"] label p,
+[data-testid="stForm"] [data-testid="stMultiSelect"] label p {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+}
+
+button p {
+    font-weight: 600;
+}

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openreview-scout"
+version = "0.1.0"
+description = "Find accepted OpenReview papers on a topic and summarise their subtopics."
+readme = "README.md"
+# pandas 3 needs 3.11. Pinned dependency versions are in requirements.txt.
+requires-python = ">=3.11"
+
+[project.scripts]
+openreview-scout = "openreview_scout.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+openreview_scout = ["ui/*.css"]

@@ -4,9 +4,9 @@ import json
 import sqlite3
 from dataclasses import asdict
 
-from classify import Tag
-from source import Paper
-from subtopics import Subtopic
+from openreview_scout.claude.classify import Tag
+from openreview_scout.claude.subtopics import Subtopic
+from openreview_scout.papers.source import Paper
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS papers

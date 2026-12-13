@@ -7,14 +7,12 @@ from unittest import mock
 
 from streamlit.testing.v1 import AppTest
 
-import classify
-import config
-import expand
-import subtopics
-from source import OpenReviewSource
+from openreview_scout import config
+from openreview_scout.claude import classify, expand, subtopics
+from openreview_scout.papers.source import OpenReviewSource
 from tests.helpers import make_paper
 
-APP = str(Path(__file__).resolve().parents[1] / "app.py")
+APP = str(config.ROOT / "src" / "openreview_scout" / "ui" / "app.py")
 
 
 def fake_fetch(source, venue, year):

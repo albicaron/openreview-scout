@@ -3,7 +3,7 @@
 import unittest
 from unittest import mock
 
-from subtopics import (
+from openreview_scout.claude.subtopics import (
     Proposal,
     Subtopic,
     format_subtopics,
@@ -39,8 +39,10 @@ class RequestTest(unittest.TestCase):
             ]
         )
         patchers = [
-            mock.patch("subtopics.make_client"),
-            mock.patch("subtopics.ask", return_value=(reply, "model")),
+            mock.patch("openreview_scout.claude.subtopics.make_client"),
+            mock.patch(
+                "openreview_scout.claude.subtopics.ask", return_value=(reply, "model")
+            ),
         ]
         _, self.ask = (patcher.start() for patcher in patchers)
         for patcher in patchers:

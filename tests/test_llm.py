@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from llm import ask, make_client
+from openreview_scout.claude.llm import ask, make_client
 
 
 class AskTest(unittest.TestCase):

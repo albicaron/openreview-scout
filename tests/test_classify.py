@@ -5,8 +5,13 @@ from unittest import mock
 
 import anthropic
 
-from classify import PROMPT_VERSION, Tag, classify, classify_paper
-from subtopics import Subtopic
+from openreview_scout.claude.classify import (
+    PROMPT_VERSION,
+    Tag,
+    classify,
+    classify_paper,
+)
+from openreview_scout.claude.subtopics import Subtopic
 from tests.helpers import make_paper
 
 SUBTOPICS = [Subtopic("Scaling", "Bigger tables.")]
@@ -37,7 +42,7 @@ class ClassifyTest(unittest.TestCase):
 
     def setUp(self):
         for name, value in (("make_client", mock.Mock()), ("ask", fake_ask)):
-            patcher = mock.patch(f"classify.{name}", value)
+            patcher = mock.patch(f"openreview_scout.claude.classify.{name}", value)
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -50,12 +55,12 @@ class ClassifyTest(unittest.TestCase):
 
     def test_an_api_failure_stops_the_run(self):
         error = anthropic.APIConnectionError(request=mock.Mock())
-        failing = mock.patch("classify.ask", side_effect=error)
+        failing = mock.patch("openreview_scout.claude.classify.ask", side_effect=error)
         with failing, self.assertRaises(anthropic.APIError):
             list(classify("t", SUBTOPICS, [make_paper()]))
 
     def test_reply_is_limited_to_the_list_and_other(self):
-        with mock.patch("classify.ask") as ask:
+        with mock.patch("openreview_scout.claude.classify.ask") as ask:
             ask.return_value = (mock.Mock(subtopics=["Other"]), "m")
             classify_paper(None, "t", SUBTOPICS, make_paper())
         reply_type = ask.call_args.args[3]

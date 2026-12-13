@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import openreview
 
-import config
+from openreview_scout import config
 
 # Suffix of OpenReview's `venue` label, lower-cased -> decision.
 DECISIONS = {

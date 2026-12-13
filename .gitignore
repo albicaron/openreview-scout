@@ -225,3 +225,6 @@ __marimo__/
 # openreview-scout cache and workbooks
 data/
 outputs/
+
+# macOS folder metadata
+.DS_Store

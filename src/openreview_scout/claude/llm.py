@@ -4,7 +4,7 @@ import os
 
 import anthropic
 
-import config
+from openreview_scout import config
 
 
 def make_client():

@@ -3,8 +3,8 @@
 import pandas as pd
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
-from source import DECISIONS
-from subtopics import OTHER
+from openreview_scout.claude.subtopics import OTHER
+from openreview_scout.papers.source import DECISIONS
 
 PAPER_COLUMNS = [
     "venue",

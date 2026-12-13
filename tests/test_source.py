@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from source import OpenReviewSource, parse_decision, to_paper
+from openreview_scout.papers.source import OpenReviewSource, parse_decision, to_paper
 
 
 def make_note(**fields):
