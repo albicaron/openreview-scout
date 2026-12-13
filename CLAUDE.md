@@ -9,4 +9,4 @@ Read `AGENTS.md` first. It is the build spec: decisions, pipeline, models, outpu
 - Keep code simple, clean and readable. Minimal dependencies. Each module does one job.
 - Never hard-code or commit API keys. Read `ANTHROPIC_API_KEY` from the environment. Keep `.env` in `.gitignore`.
 - Do not push to GitHub unless the user asks.
-- Models: `claude-sonnet-5-5` for keyword expansion and subtopic proposal. `claude-haiku-5-5` for per-paper classification.
+- Model: `claude-haiku-5-5` at medium effort for every Claude task in the tool.

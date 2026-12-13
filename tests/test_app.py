@@ -7,8 +7,10 @@ from unittest import mock
 
 from streamlit.testing.v1 import AppTest
 
+import classify
 import config
 import expand
+import subtopics
 from source import OpenReviewSource
 from tests.helpers import make_paper
 
@@ -24,11 +26,26 @@ def fake_fetch(source, venue, year):
         year (int): Conference year.
 
     Returns:
-        list[Paper]: One TabPFN paper for ICLR, otherwise empty.
+        list[Paper]: Two TabPFN papers for ICLR, otherwise empty.
     """
     if venue != "ICLR":
         return []
-    return [make_paper(title="TabPFN")]
+    return [make_paper(title="TabPFN"), make_paper(id="p2", title="TabPFN two")]
+
+
+def fake_classify(topic, chosen, papers):
+    """Stand in for `classify.classify`: every paper gets the first subtopic.
+
+    Args:
+        topic (str): Unused.
+        chosen (list[Subtopic]): The frozen list.
+        papers (list[Paper]): Papers to tag.
+
+    Yields:
+        tuple: Paper, tag and no error.
+    """
+    for paper in papers:
+        yield paper, classify.Tag([chosen[0].name], "a-model", "1"), None
 
 
 class AppPageTest(unittest.TestCase):
@@ -42,6 +59,11 @@ class AppPageTest(unittest.TestCase):
         # Patched before the first render, which binds the button's callback.
         self.suggest = mock.Mock()
         self.patch(expand, "expand_keywords", self.suggest)
+        proposal = [subtopics.Subtopic("Scaling", "Bigger.")]
+        self.patch(subtopics, "propose", mock.Mock(return_value=proposal))
+        self.refine = mock.Mock(return_value=[subtopics.Subtopic("Size", "Big.")])
+        self.patch(subtopics, "refine", self.refine)
+        self.patch(classify, "classify", fake_classify)
         self.app = AppTest.from_file(APP, default_timeout=30).run()
 
     def patch(self, target, name, value):
@@ -51,9 +73,10 @@ class AppPageTest(unittest.TestCase):
 
     def submit(self, keywords):
         venues, years = self.app.multiselect
+        self.app.text_input(key="topic").input("Tables")
         venues.set_value(["ICLR", "ICML"])
         years.set_value([2025])
-        self.app.text_area[0].input(keywords)
+        self.app.text_area(key="keywords").input(keywords)
         self.press("Run")
 
     def press(self, label):
@@ -61,17 +84,17 @@ class AppPageTest(unittest.TestCase):
 
     def test_suggested_variants_fill_the_box_for_approval(self):
         self.suggest.return_value = ["tabpfn", "tab pfn"]
-        self.app.text_area[0].input("tabpfn")
+        self.app.text_area(key="keywords").input("tabpfn")
         self.press("Suggest variants")
-        self.assertEqual(self.app.text_area[0].value, "tabpfn\ntab pfn")
+        self.assertEqual(self.app.text_area(key="keywords").value, "tabpfn\ntab pfn")
         self.assertIn("Variants added: 1", self.app.info[0].value)
         self.assertEqual(len(self.app.dataframe), 0)
 
     def test_failed_suggestion_keeps_the_box_and_shows_why(self):
         self.suggest.side_effect = RuntimeError("Set ANTHROPIC_API_KEY")
-        self.app.text_area[0].input("tabpfn")
+        self.app.text_area(key="keywords").input("tabpfn")
         self.press("Suggest variants")
-        self.assertEqual(self.app.text_area[0].value, "tabpfn")
+        self.assertEqual(self.app.text_area(key="keywords").value, "tabpfn")
         self.assertEqual([e.value for e in self.app.error], ["Set ANTHROPIC_API_KEY"])
 
     def test_results_and_missing_combination(self):
@@ -80,9 +103,43 @@ class AppPageTest(unittest.TestCase):
         self.assertEqual(
             [w.value for w in self.app.warning], ["combination not found: ICML 2025"]
         )
-        counts, papers = (table.value for table in self.app.dataframe)
-        self.assertEqual(list(counts["matched"]), [1])
-        self.assertEqual(list(papers["title"]), ["TabPFN"])
+        self.assertEqual(list(self.table("matched")["matched"]), [2])
+        self.assertEqual(len(self.table("title")), 2)
+
+    def table(self, column):
+        return next(t.value for t in self.app.dataframe if column in t.value)
+
+    def test_propose_refine_freeze_classify_unfreeze(self):
+        self.submit("tabpfn")
+        self.press("Propose subtopics")
+        draft = self.app.text_area(key="draft:tables")
+        self.assertEqual(draft.value, "Scaling: Bigger.")
+
+        self.app.text_input(key="request").input("rename it")
+        self.press("Refine")
+        self.assertEqual(self.app.text_area(key="draft:tables").value, "Size: Big.")
+
+        self.press("Freeze list")
+        self.press("Classify 2 papers")
+        self.assertFalse(self.app.exception)
+        self.assertEqual(list(self.table("title")["subtopic"]), ["Size", "Size"])
+        self.assertEqual(list(self.table("Size")["Size"]), [2])
+        self.assertNotIn("Classify 2 papers", [b.label for b in self.app.button])
+
+        self.press("Unfreeze and delete this topic's tags")
+        self.assertEqual(self.app.text_area(key="draft:tables").value, "Size: Big.")
+        self.assertEqual(list(self.table("title")["subtopic"]), [None, None])
+
+    def test_exclude_from_the_sample_and_restore(self):
+        self.submit("tabpfn")
+        self.app.checkbox(key="off:p2").check()
+        self.press("Exclude ticked")
+        self.assertEqual(list(self.table("title")["title"]), ["TabPFN"])
+        self.assertEqual(list(self.table("matched")["matched"]), [1])
+
+        self.app.checkbox(key="back:p2").check()
+        self.press("Restore ticked")
+        self.assertEqual(len(self.table("title")), 2)
 
     def test_no_keywords_shows_an_error(self):
         self.submit("  ")

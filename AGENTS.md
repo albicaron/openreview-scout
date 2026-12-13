@@ -4,15 +4,15 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 
 ## Pipeline
 
-1. **Input:** venue, year, seed keywords.
-2. **Expand keywords:** Claude (Sonnet) proposes light variants of the seeds, e.g. "Tab Foundation Model" → "Tabular Foundation Model(s)". The user approves the final list once.
+1. **Input:** topic name, venue, year, seed keywords.
+2. **Expand keywords (optional):** Claude proposes light variants of the seeds, e.g. "Tab Foundation Model" → "Tabular Foundation Model(s)". The user approves the final list once.
 3. **Scrape and match:** `openreview-py` pulls accepted papers for the venue-year. A local, case-insensitive whole-phrase match on title and abstract keeps the matches (a plural `s` is allowed, hyphens count as spaces). Exclusions are applied.
-4. **Sample check (not a gate):** the UI shows about 30 random matched papers (title and assigned subtopic). The user marks false positives. These go into the exclusion list or prompt a keyword edit.
-5. **Propose subtopics:** Claude (Sonnet) reads the matched abstracts and proposes a list of subtopics relative to the topic. The user edits briefly, can ask Claude to refine, then freezes the list.
-6. **Classify:** Claude (Haiku) assigns each matched paper to one subtopic, or to more than one if clearly warranted. Each tag stores the model string and prompt version.
+4. **Sample check (not a gate):** the UI shows 30 matched papers, picked by a seed (title and assigned subtopic). The user marks false positives, which are excluded from the topic and can be restored, or edits the keywords. It works before and after classification.
+5. **Propose subtopics:** Claude reads the matched abstracts and proposes a list of subtopics relative to the topic. The user edits briefly, can ask Claude to refine, then freezes the list.
+6. **Classify:** Claude assigns each matched paper to one subtopic, or to more than one if clearly warranted. `Other` is always offered. Each tag stores the model string and prompt version.
 7. **Output:** Excel workbook (see below).
 
-**One frozen subtopic list per topic run,** applied to every venue-year in that run, so counts are comparable across venues and years.
+**One frozen subtopic list per topic,** applied to every venue-year, so counts are comparable across venues and years. The list, tags and exclusions are saved under the topic name.
 
 ## Output: Excel workbook, two sheets
 
@@ -21,8 +21,7 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 
 ## Models
 
-- **Sonnet 5.5** (`claude-sonnet-5-5`) for keyword expansion and subtopic proposal. These are one-off steps where quality matters and volume is low.
-- **Haiku 5.5** (`claude-haiku-5-5`) for per-paper classification. It is a simple task at high volume. Check its output against the sample check; move to Sonnet only if it looks wrong.
+- **Haiku 5.5** (`claude-haiku-5-5`) at medium effort for every Claude task: keyword expansion, subtopic proposal and classification. Set in `config.py`. Check its output against the sample check.
 - The build session in Claude Code: Sonnet 5.5 is the default. Use Opus 5.5 if debugging gets hard.
 
 ## Decisions
@@ -35,7 +34,7 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 - **Login:** OpenReview answers anonymous API requests with a bot challenge (HTTP 403, seen 2026-12-12), so the tool logs in with `OPENREVIEW_USERNAME` and `OPENREVIEW_PASSWORD`. Do not work around the challenge.
 - **Storage:** SQLite cache. Re-runs use the cache unless forced. Tags and the frozen subtopic list persist.
 - **UI:** single Streamlit file, `app.py`.
-- **Stack:** Python, `openreview-py`, `anthropic`, `streamlit`, `pandas`, `openpyxl`.
+- **Stack:** Python, `openreview-py`, `anthropic`, `streamlit`, `pandas`, `openpyxl`, plus `pydantic` and `altair`, which those already install.
 - **Repo:** private GitHub repo `openreview-scout`.
 - **Not in v1:** per-paper human confirmation; author affiliations (not reliably on accepted-paper records); other sources such as arXiv.
 - **Time budget:** 2 to 4 hours.
@@ -53,10 +52,10 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 2. Scrape, match, SQLite cache. **Done.**
 3. Excel export, two sheets. **Done** (subtopic and tag model are empty until stage 7).
 4. Streamlit UI: venue, year, keywords, run. **Done.**
-5. Keyword expansion (Sonnet) with approval. **Built** in the app; not yet run against the live API.
-6. Subtopic proposal (Sonnet) with edit and refine loop, then freeze.
-7. Classification (Haiku) and the sample check.
-8. Aggregates and simple charts.
+5. Keyword expansion with approval. **Done.**
+6. Subtopic proposal with edit and refine loop, then freeze. **Done.**
+7. Classification and the sample check. **Done.**
+8. Aggregates and simple charts. **Done.**
 
 ### Stage 1 results (2026-12-13)
 

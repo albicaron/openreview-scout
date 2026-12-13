@@ -1,7 +1,8 @@
 """Phrase matching on title and abstract."""
 
+import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from source import Paper
 
@@ -67,3 +68,40 @@ def match_papers(papers, keywords, exclusions):
         return any(pattern.search(text) for pattern in patterns for text in texts)
 
     return [p for p in papers if contains(p, include) and not contains(p, exclude)]
+
+
+def drop_excluded(results, excluded):
+    """Remove the papers the user marked as off topic from the matches.
+
+    Args:
+        results (list[VenueYearResult]): One entry per venue-year.
+        excluded (set[str]): Paper ids.
+
+    Returns:
+        list[VenueYearResult]: Copies whose `matched` lacks those papers.
+    """
+    return [
+        replace(r, matched=[p for p in r.matched if p.id not in excluded])
+        for r in results
+    ]
+
+
+def sample_papers(papers, size, seed):
+    """Pick papers for the sample check.
+
+    The order depends only on the seed and each paper's id, so removing one
+    paper from `papers` brings in exactly one new one.
+
+    Args:
+        papers (list[Paper]): Papers to pick from.
+        size (int): How many to pick.
+        seed (int): Changes which papers are picked.
+
+    Returns:
+        list[Paper]: At most `size` papers.
+    """
+
+    def rank(paper):
+        return hashlib.sha256(f"{seed}:{paper.id}".encode()).digest()
+
+    return sorted(papers, key=rank)[:size]

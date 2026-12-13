@@ -2,16 +2,15 @@
 
 Find accepted papers on OpenReview that match a topic, save their metadata to a spreadsheet, and summarise the subtopics they cover.
 
-**Status:** steps 1, 3 and 6 below work, in the app or from the command line. Step 2 is built in the app but has not yet run against the live API. Steps 4 and 5 are not built yet.
-
 ## What it does
 
-1. You pick a venue (NeurIPS, ICML, ICLR), a year (2024, 2025, 2026), and seed keywords.
-2. Claude suggests light variants of your keywords. You approve the list.
-3. It pulls the accepted papers from OpenReview and keeps those whose title or abstract match.
-4. Claude proposes subtopics for the matched papers. You edit them briefly, then freeze the list.
-5. Claude assigns each paper to a subtopic.
-6. It writes an Excel workbook: a "Papers" sheet and an "Aggregates" sheet.
+1. You name a topic, pick venues (NeurIPS, ICML, ICLR) and years (2024, 2025, 2026), and type keywords.
+2. Optionally, Claude suggests variants of your keywords and you delete the ones you do not want.
+3. It takes the accepted papers from OpenReview and keeps those whose title or abstract match.
+4. You can check a sample and exclude off-topic papers.
+5. Claude proposes subtopics. You edit or refine them, then freeze the list.
+6. Claude assigns each paper to a subtopic.
+7. You get counts and charts, and an Excel workbook with a "Papers" sheet and an "Aggregates" sheet.
 
 If a venue-year combination has no OpenReview data, the tool prints `combination not found` and skips it.
 
@@ -33,7 +32,7 @@ OPENREVIEW_PASSWORD='your-password'
 ANTHROPIC_API_KEY='your-key'
 ```
 
-The key is only needed for keyword suggestions. Create it at console.anthropic.com; the account needs API credit, which a Claude subscription does not include.
+The key is needed for keyword suggestions, subtopics and classification, which all use Claude Haiku 5.5. Create it at console.anthropic.com; the account needs API credit, which a Claude subscription does not include.
 
 ## Run
 
@@ -44,7 +43,15 @@ set -a; source .env; set +a
 streamlit run app.py
 ```
 
-Choose venues and years and type one keyword per line. "Suggest variants" asks Claude for other wordings and adds them to the box; delete any you do not want. Press Run. It shows the counts and matched papers, with the workbook as a download. It only accepts connections from your own computer.
+The app only accepts connections from your own computer. In it:
+
+1. Enter a topic name, choose venues and years, type one keyword per line and press Run. "Suggest variants" is optional.
+2. Under "Sample check", tick off-topic papers and press "Exclude ticked". Excluded papers are listed there and can be restored.
+3. Press "Propose subtopics". Edit the list (one `name: description` per line) or ask Claude to change it, then press "Freeze list".
+4. Press "Classify". Each tag is saved as it arrives, so if a run stops, press it again for the rest.
+5. Read the counts and charts, and download the workbook.
+
+The frozen list, tags and exclusions are saved under the topic name. "Unfreeze" reopens the list and deletes the topic's tags. After a restart, type the same topic name and keywords and press Run to get them back.
 
 The same search from the command line, which uses your keywords exactly as typed:
 
@@ -54,14 +61,14 @@ python scout.py --venues NeurIPS ICML ICLR --years 2024 2025 2026 \
     --keywords "tabular foundation model" TabPFN
 ```
 
-This writes `outputs/results.xlsx` (change it with `--out`). The workbook has two sheets:
+This writes `outputs/results.xlsx` (change it with `--out`). Add `--topic "tabular foundation models"` to include that topic's saved subtopics, tags and exclusions. The command line never calls Claude. The workbook has two sheets:
 
-- "Papers": one row per matched paper.
-- "Aggregates": accepted, matched and decision counts per venue-year, papers with no abstract, the keywords and the run date.
+- "Papers": one row per matched paper, with its subtopic and the model that chose it.
+- "Aggregates": accepted, matched and decision counts per venue-year, papers with no abstract, subtopic counts and descriptions, the keywords and the run date.
 
 A keyword matches whole words in the title or abstract, ignoring case. A plural `s` is allowed and hyphens count as spaces. `--exclude "some phrase"` drops papers that contain it.
 
-Downloaded papers are cached in `data/scout.db`. Cached venue-years need no login; `--refresh` downloads them again.
+Downloaded papers and topic choices are stored in `data/scout.db`. Cached venue-years need no login; `--refresh` downloads them again.
 
 Tests: `python -m unittest`.
 

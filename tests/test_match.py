@@ -2,7 +2,7 @@
 
 import unittest
 
-from match import compile_phrase, match_papers
+from match import compile_phrase, match_papers, sample_papers
 from tests.helpers import make_paper
 
 
@@ -40,6 +40,17 @@ class MatchPapersTest(unittest.TestCase):
         ]
         matched = match_papers(papers, ["tabpfn"], ["images"])
         self.assertEqual([p.id for p in matched], ["title", "abstract"])
+
+
+class SamplePapersTest(unittest.TestCase):
+    """The sample check's choice."""
+
+    def test_is_repeatable_and_replaces_only_the_removed_paper(self):
+        papers = [make_paper(id=f"p{n}") for n in range(20)]
+        sample = sample_papers(papers, 5, seed=0)
+        self.assertEqual(sample, sample_papers(papers[::-1], 5, seed=0))
+        without = [p for p in papers if p != sample[0]]
+        self.assertEqual(sample_papers(without, 5, seed=0)[:4], sample[1:])
 
 
 if __name__ == "__main__":

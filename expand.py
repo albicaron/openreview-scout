@@ -1,11 +1,8 @@
 """Propose light variants of the seed keywords with Claude."""
 
-import os
-
-import anthropic
 from pydantic import BaseModel
 
-import config
+from llm import ask, make_client
 from match import compile_phrase
 
 INSTRUCTIONS = (
@@ -68,15 +65,6 @@ def expand_keywords(seeds):
         anthropic.APIError: If the request fails.
         ValueError: If a phrase contains no words, or the reply cannot be parsed.
     """
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise RuntimeError("Set ANTHROPIC_API_KEY (see README.md).")
-    response = anthropic.Anthropic().messages.parse(
-        model=config.SONNET_MODEL,
-        max_tokens=16000,
-        system=INSTRUCTIONS,
-        messages=[{"role": "user", "content": "Seed phrases:\n" + "\n".join(seeds)}],
-        output_format=Variants,
-    )
-    if response.stop_reason != "end_turn":
-        raise RuntimeError(f"Claude gave no variants ({response.stop_reason}).")
-    return add_variants(seeds, response.parsed_output.variants)
+    prompt = "Seed phrases:\n" + "\n".join(seeds)
+    reply, _ = ask(make_client(), INSTRUCTIONS, prompt, Variants)
+    return add_variants(seeds, reply.variants)

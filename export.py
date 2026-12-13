@@ -4,6 +4,7 @@ import pandas as pd
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 from source import DECISIONS
+from subtopics import OTHER
 
 PAPER_COLUMNS = [
     "venue",
@@ -36,21 +37,24 @@ def clean(text):
     return ILLEGAL_CHARACTERS_RE.sub("", text)
 
 
-def papers_table(results):
+def papers_table(results, tags=None):
     """Build the Papers sheet: one row per matched paper.
 
-    `subtopic` and `tag model` are empty until classification exists.
+    `subtopic` and `tag model` are empty for papers without a tag.
 
     Args:
         results (list[match.VenueYearResult]): One entry per venue-year.
+        tags (dict[str, classify.Tag] | None): Paper id to tag.
 
     Returns:
         pandas.DataFrame: Columns `PAPER_COLUMNS`, venue-years in input order
         and titles sorted within each.
     """
+    tags = tags or {}
     rows = []
     for result in results:
         for paper in sorted(result.matched, key=lambda p: (p.title.lower(), p.id)):
+            tag = tags.get(paper.id)
             rows.append(
                 {
                     "venue": paper.venue,
@@ -63,6 +67,8 @@ def papers_table(results):
                     "keywords": clean("; ".join(paper.keywords or [])) or None,
                     "TL;DR": clean(paper.tldr),
                     "forum URL": paper.forum_url,
+                    "subtopic": clean("; ".join(tag.subtopics)) if tag else None,
+                    "tag model": tag.model if tag else None,
                 }
             )
     return pd.DataFrame(rows, columns=PAPER_COLUMNS)
@@ -95,7 +101,44 @@ def counts_table(results):
     return pd.DataFrame(rows)
 
 
-def write_workbook(path, results, keywords, exclusions, run_date):
+def subtopic_counts(results, subtopics, tags):
+    """Count matched papers by subtopic for each venue-year.
+
+    A paper with two subtopics counts in both, so a row can add up to more than
+    the venue-year's matches.
+
+    Args:
+        results (list[match.VenueYearResult]): One entry per venue-year.
+        subtopics (list[subtopics.Subtopic]): The frozen list.
+        tags (dict[str, classify.Tag]): Paper id to tag.
+
+    Returns:
+        pandas.DataFrame: Columns `venue`, `year`, one per subtopic, `Other`
+        and `not classified`.
+    """
+    names = [s.name for s in subtopics] + [OTHER]
+    rows = []
+    for result in results:
+        chosen = [tags[p.id].subtopics for p in result.matched if p.id in tags]
+        row = {"venue": result.venue, "year": result.year}
+        for name in names:
+            row[name] = sum(name in entry for entry in chosen)
+        row["not classified"] = len(result.matched) - len(chosen)
+        rows.append(row)
+    return pd.DataFrame(rows, columns=["venue", "year", *names, "not classified"])
+
+
+def write_workbook(
+    path,
+    results,
+    keywords,
+    exclusions,
+    run_date,
+    topic="",
+    subtopics=None,
+    tags=None,
+    excluded_count=0,
+):
     """Write the Papers and Aggregates sheets, overwriting `path`.
 
     Args:
@@ -104,26 +147,47 @@ def write_workbook(path, results, keywords, exclusions, run_date):
         keywords (list[str]): Keywords used for matching.
         exclusions (list[str]): Excluded phrases.
         run_date (datetime.date): Date recorded in the workbook.
+        topic (str): Topic name, empty if none.
+        subtopics (list[subtopics.Subtopic] | None): The frozen list. Adds the
+            subtopic counts and definitions when given.
+        tags (dict[str, classify.Tag] | None): Paper id to tag.
+        excluded_count (int): Matched papers the user removed as off topic.
     """
     settings = pd.DataFrame(
         {
-            "setting": ["keywords", "exclusions", "run date"],
+            "setting": [
+                "topic",
+                "keywords",
+                "exclusions",
+                "papers excluded by hand",
+                "run date",
+            ],
             "value": [
+                clean(topic),
                 clean("; ".join(keywords)),
                 clean("; ".join(exclusions)),
+                excluded_count,
                 run_date.isoformat(),
             ],
         }
     )
-    counts = counts_table(results)
+    blocks = [counts_table(results)]
+    if subtopics:
+        blocks.append(subtopic_counts(results, subtopics, tags or {}))
+        definitions = [(s.name, clean(s.description)) for s in subtopics]
+        blocks.append(
+            pd.DataFrame(definitions, columns=["subtopic", "description"]),
+        )
+    blocks.append(settings)
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(path, engine="openpyxl") as writer:
-        papers_table(results).to_excel(writer, sheet_name="Papers", index=False)
-        counts.to_excel(writer, sheet_name="Aggregates", index=False)
-        settings.to_excel(
-            writer, sheet_name="Aggregates", index=False, startrow=len(counts) + 2
-        )
+        papers_table(results, tags).to_excel(writer, sheet_name="Papers", index=False)
+        row = 0
+        for block in blocks:
+            block.to_excel(writer, sheet_name="Aggregates", index=False, startrow=row)
+            # Header, rows and one blank line.
+            row += len(block) + 2
         # openpyxl reads a leading "=" as a formula; this text is data.
         for sheet in writer.sheets.values():
             for row in sheet.iter_rows():
