@@ -1,0 +1,7 @@
+[server]
+# Serve this computer only: the app downloads with your OpenReview login.
+address = "localhost"
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false

@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# openreview-scout cache and workbooks
+data/
+outputs/
