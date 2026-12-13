@@ -5,10 +5,12 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+import anthropic
 import streamlit as st
 
 import config
 from cache import Cache
+from expand import expand_keywords
 from export import counts_table, papers_table, write_workbook
 from match import VenueYearResult
 from scout import run
@@ -133,19 +135,46 @@ def show(found):
     )
 
 
+def suggest_variants():
+    """Add Claude's variants to the keyword box, for the user to edit.
+
+    Runs as a button callback, so it can change the box before it is drawn. The
+    outcome is left in `st.session_state.notice` as `(kind, message)`.
+    """
+    seeds = parse_lines(st.session_state.keywords)
+    if not seeds:
+        st.session_state.notice = ("error", "Type at least one keyword first.")
+        return
+    try:
+        with st.spinner("Asking Claude for variants."):
+            phrases = expand_keywords(seeds)
+    except (RuntimeError, ValueError, anthropic.APIError) as error:
+        st.session_state.notice = ("error", str(error))
+        return
+    st.session_state.keywords = "\n".join(phrases)
+    added = len(phrases) - len(seeds)
+    message = f"Variants added: {added}. Delete any you do not want, then press Run."
+    st.session_state.notice = ("info", message)
+
+
 def main():
-    """Draw the page and run a search when the form is submitted."""
+    """Draw the page and run a search when Run is pressed."""
     st.set_page_config(page_title="openreview-scout", layout="wide")
     st.title("openreview-scout")
 
-    with st.form("search"):
+    with st.form("search", enter_to_submit=False):
         left, right = st.columns(2)
         venues = left.multiselect("Venues", config.VENUES, default=config.VENUES)
         years = right.multiselect("Years", config.YEARS, default=config.YEARS)
-        keywords = parse_lines(st.text_area("Keywords, one per line"))
+        keyword_box = st.text_area("Keywords, one per line", key="keywords")
+        st.form_submit_button("Suggest variants", on_click=suggest_variants)
+        if "notice" in st.session_state:
+            kind, message = st.session_state.pop("notice")
+            {"info": st.info, "error": st.error}[kind](message)
         exclusions = parse_lines(st.text_area("Exclude, one per line (optional)"))
         refresh = st.checkbox("Download again, ignoring the cache")
-        submitted = st.form_submit_button("Run")
+        submitted = st.form_submit_button("Run", type="primary")
+    keywords = parse_lines(keyword_box)
 
     if submitted:
         # Drop the previous results so they are not shown next to an error.

@@ -2,4 +2,5 @@ anthropic==2.20.0
 openpyxl==3.1.5
 openreview-py==2.10.0
 pandas==3.1.2
+pydantic==2.14.4
 streamlit==1.68.0

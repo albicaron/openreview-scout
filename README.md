@@ -2,7 +2,7 @@
 
 Find accepted papers on OpenReview that match a topic, save their metadata to a spreadsheet, and summarise the subtopics they cover.
 
-**Status:** steps 1, 3 and 6 below work, in the app or from the command line, with keywords used exactly as you type them. The Claude steps (2, 4, 5) are not built yet.
+**Status:** steps 1, 3 and 6 below work, in the app or from the command line. Step 2 is built in the app but has not yet run against the live API. Steps 4 and 5 are not built yet.
 
 ## What it does
 
@@ -30,7 +30,10 @@ OpenReview rejects anonymous API requests, so you need an OpenReview account. Pu
 ```
 OPENREVIEW_USERNAME='you@example.com'
 OPENREVIEW_PASSWORD='your-password'
+ANTHROPIC_API_KEY='your-key'
 ```
+
+The key is only needed for keyword suggestions. Create it at console.anthropic.com; the account needs API credit, which a Claude subscription does not include.
 
 ## Run
 
@@ -41,9 +44,9 @@ set -a; source .env; set +a
 streamlit run app.py
 ```
 
-Choose venues and years, type one keyword per line and press Run. It shows the counts and matched papers, with the workbook as a download. It only accepts connections from your own computer.
+Choose venues and years and type one keyword per line. "Suggest variants" asks Claude for other wordings and adds them to the box; delete any you do not want. Press Run. It shows the counts and matched papers, with the workbook as a download. It only accepts connections from your own computer.
 
-The same from the command line:
+The same search from the command line, which uses your keywords exactly as typed:
 
 ```
 set -a; source .env; set +a
@@ -61,8 +64,6 @@ A keyword matches whole words in the title or abstract, ignoring case. A plural 
 Downloaded papers are cached in `data/scout.db`. Cached venue-years need no login; `--refresh` downloads them again.
 
 Tests: `python -m unittest`.
-
-Later stages also need `ANTHROPIC_API_KEY`, set the same way.
 
 ## Notes
 

@@ -53,7 +53,7 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 2. Scrape, match, SQLite cache. **Done.**
 3. Excel export, two sheets. **Done** (subtopic and tag model are empty until stage 7).
 4. Streamlit UI: venue, year, keywords, run. **Done.**
-5. Keyword expansion (Sonnet) with approval.
+5. Keyword expansion (Sonnet) with approval. **Built** in the app; not yet run against the live API.
 6. Subtopic proposal (Sonnet) with edit and refine loop, then freeze.
 7. Classification (Haiku) and the sample check.
 8. Aggregates and simple charts.

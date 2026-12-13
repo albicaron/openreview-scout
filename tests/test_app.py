@@ -8,6 +8,7 @@ from unittest import mock
 from streamlit.testing.v1 import AppTest
 
 import config
+import expand
 from source import OpenReviewSource
 from tests.helpers import make_paper
 
@@ -38,6 +39,9 @@ class AppPageTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.patch(config, "CACHE_PATH", Path(folder.name) / "cache.db")
         self.patch(OpenReviewSource, "fetch", fake_fetch)
+        # Patched before the first render, which binds the button's callback.
+        self.suggest = mock.Mock()
+        self.patch(expand, "expand_keywords", self.suggest)
         self.app = AppTest.from_file(APP, default_timeout=30).run()
 
     def patch(self, target, name, value):
@@ -50,7 +54,25 @@ class AppPageTest(unittest.TestCase):
         venues.set_value(["ICLR", "ICML"])
         years.set_value([2025])
         self.app.text_area[0].input(keywords)
-        self.app.button[0].click().run()
+        self.press("Run")
+
+    def press(self, label):
+        next(b for b in self.app.button if b.label == label).click().run()
+
+    def test_suggested_variants_fill_the_box_for_approval(self):
+        self.suggest.return_value = ["tabpfn", "tab pfn"]
+        self.app.text_area[0].input("tabpfn")
+        self.press("Suggest variants")
+        self.assertEqual(self.app.text_area[0].value, "tabpfn\ntab pfn")
+        self.assertIn("Variants added: 1", self.app.info[0].value)
+        self.assertEqual(len(self.app.dataframe), 0)
+
+    def test_failed_suggestion_keeps_the_box_and_shows_why(self):
+        self.suggest.side_effect = RuntimeError("Set ANTHROPIC_API_KEY")
+        self.app.text_area[0].input("tabpfn")
+        self.press("Suggest variants")
+        self.assertEqual(self.app.text_area[0].value, "tabpfn")
+        self.assertEqual([e.value for e in self.app.error], ["Set ANTHROPIC_API_KEY"])
 
     def test_results_and_missing_combination(self):
         self.submit("tabpfn\n\n")
