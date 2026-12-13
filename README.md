@@ -2,7 +2,7 @@
 
 Find accepted papers on OpenReview that match a topic, save their metadata to a spreadsheet, and summarise the subtopics they cover.
 
-**Status:** planning. No code yet.
+**Status:** stage 1 of the build (verification spike). `spike.py` is the only script so far.
 
 ## What it does
 
@@ -11,19 +11,49 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 3. It pulls the accepted papers from OpenReview and keeps those whose title or abstract match.
 4. Claude proposes subtopics for the matched papers. You edit them briefly, then freeze the list.
 5. Claude assigns each paper to a subtopic.
-6. It writes an Excel workbook: a Papers sheet and an Aggregates sheet.
+6. It writes an Excel workbook: a "Papers" sheet and an "Aggregates" sheet.
 
 If a venue-year combination has no OpenReview data, the tool prints `combination not found` and skips it.
 
-## Setup (planned)
+## Setup
+
+Tested with Python 3.13.
 
 ```
-export ANTHROPIC_API_KEY=your-key-here
+python3.13 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app.py
 ```
 
-Keep your API key out of the repo. Put it in an environment variable or a `.env` file, and add `.env` to `.gitignore`.
+OpenReview rejects anonymous API requests, so you need an OpenReview account. Put your login in a `.env` file in the repo root (git ignores it):
+
+```
+OPENREVIEW_USERNAME='you@example.com'
+OPENREVIEW_PASSWORD='your-password'
+```
+
+## Run
+
+The verification spike prints what OpenReview holds for each venue-year:
+
+```
+set -a; source .env; set +a
+python spike.py
+```
+
+Sample output of `python spike.py`:
+
+```bash
+# [...]
+ICLR 2026
+  venue values: {'ICLR 2026 Poster': 5127, 'ICLR 2026 Oral': 224}
+  content fields: TLDR, _bibtex, abstract, authorids, authors, keywords, paperhash, pdf, primary_area, supplementary_material, title, venue, venueid
+```
+
+Tests: `python -m unittest`.
+
+Later stages also need `ANTHROPIC_API_KEY`, set the same way.
+
 
 ## Notes
 

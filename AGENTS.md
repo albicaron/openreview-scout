@@ -31,6 +31,7 @@ Find accepted papers on OpenReview that match a topic, save their metadata to a 
 - **Years:** 2024, 2025, 2026 (fixed list in config). Invalid combinations print `combination not found: <venue> <year>` and are skipped.
 - **Accepted status:** OpenReview's decision field. Keep oral, spotlight and poster. Drop rejected, withdrawn and desk-rejected papers.
 - **Source:** OpenReview only, via `openreview-py`. Keep a source-adapter interface so other sources can be added.
+- **Login:** OpenReview answers anonymous API requests with a bot challenge (HTTP 403, seen 2026-12-12), so the tool logs in with `OPENREVIEW_USERNAME` and `OPENREVIEW_PASSWORD`. Do not work around the challenge.
 - **Storage:** SQLite cache. Re-runs use the cache unless forced. Tags and the frozen subtopic list persist.
 - **UI:** single Streamlit file, `app.py`.
 - **Stack:** Python, `openreview-py`, `anthropic`, `streamlit`, `pandas`, `openpyxl`.
